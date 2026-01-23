@@ -1,3 +1,10 @@
+
+
+// ####### Done By Shervin Thomas #######
+// Assisted by Savio Baby
+
+
+
 using UnityEditor;
 using UnityEngine;
 using System.Collections.Generic;
@@ -10,16 +17,18 @@ public class MeshColliderControlWindow : EditorWindow
     static Dictionary<MeshCollider, bool> originalStates =
         new Dictionary<MeshCollider, bool>();
 
-    [MenuItem("Tools/Color Picker/MeshCollider Control")]
+    // ---------- MENU ----------
+    [MenuItem("Tools/Mesh Collider Controller/Open")]
     static void Open()
     {
-        GetWindow<MeshColliderControlWindow>("MeshCollider Control");
+        GetWindow<MeshColliderControlWindow>("Mesh Collider Controller");
     }
 
+    // ---------- UI ----------
     void OnGUI()
     {
         EditorGUILayout.LabelField(
-            "MeshCollider Management",
+            "Mesh Collider Controller",
             EditorStyles.boldLabel
         );
 
@@ -39,6 +48,26 @@ public class MeshColliderControlWindow : EditorWindow
                 DisableAllMeshColliders();
             else
                 RestoreMeshColliders();
+        }
+
+        EditorGUILayout.Space();
+        EditorGUILayout.Space();
+
+        // ---------- ADD ----------
+        EditorGUILayout.LabelField(
+            "Add MeshColliders",
+            EditorStyles.boldLabel
+        );
+
+        EditorGUILayout.HelpBox(
+            "Adds a MeshCollider to every GameObject in the scene\n" +
+            "that has a MeshRenderer + MeshFilter and no MeshCollider.",
+            MessageType.Info
+        );
+
+        if (GUILayout.Button("Add MeshColliders to Scene"))
+        {
+            AddMeshCollidersToScene();
         }
 
         EditorGUILayout.Space();
@@ -64,7 +93,7 @@ public class MeshColliderControlWindow : EditorWindow
         GUI.backgroundColor = Color.white;
     }
 
-    // ---------------- LOGIC ----------------
+    // ---------- LOGIC ----------
 
     static void DisableAllMeshColliders()
     {
@@ -80,7 +109,7 @@ public class MeshColliderControlWindow : EditorWindow
             EditorUtility.SetDirty(mc);
         }
 
-        Debug.Log($"Disabled {colliders.Length} MeshColliders");
+        Debug.Log($"[MeshColliderController] Disabled {colliders.Length} MeshColliders");
     }
 
     static void RestoreMeshColliders()
@@ -95,7 +124,37 @@ public class MeshColliderControlWindow : EditorWindow
         }
 
         originalStates.Clear();
-        Debug.Log("Restored MeshCollider states");
+        Debug.Log("[MeshColliderController] Restored MeshCollider states");
+    }
+
+    static void AddMeshCollidersToScene()
+    {
+        MeshRenderer[] renderers =
+            Object.FindObjectsOfType<MeshRenderer>(true);
+
+        int addedCount = 0;
+
+        foreach (MeshRenderer mr in renderers)
+        {
+            GameObject go = mr.gameObject;
+
+            // Skip if already has MeshCollider
+            if (go.GetComponent<MeshCollider>() != null)
+                continue;
+
+            MeshFilter mf = go.GetComponent<MeshFilter>();
+            if (mf == null || mf.sharedMesh == null)
+                continue;
+
+            MeshCollider mc = Undo.AddComponent<MeshCollider>(go);
+            mc.sharedMesh = mf.sharedMesh;
+            mc.convex = false;
+
+            EditorUtility.SetDirty(go);
+            addedCount++;
+        }
+
+        Debug.Log($"[MeshColliderController] Added MeshColliders to {addedCount} objects");
     }
 
     static void ConfirmAndDeleteMeshColliders()
@@ -123,6 +182,6 @@ public class MeshColliderControlWindow : EditorWindow
             Undo.DestroyObjectImmediate(mc);
         }
 
-        Debug.Log($"Deleted {count} MeshColliders");
+        Debug.Log($"[MeshColliderController] Deleted {count} MeshColliders");
     }
 }
